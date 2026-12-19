@@ -136,6 +136,8 @@ HELP = ("🪜 干净梯子测速\n\n"
 
 
 def handle(msg):
+    if msg["chat"].get("type") != "private":
+        return  # only speed-test in private chat, ignore group/channel posts
     chat_id = msg["chat"]["id"]
     text = msg.get("text", "") or ""
     links = NODE_RE.findall(text)
