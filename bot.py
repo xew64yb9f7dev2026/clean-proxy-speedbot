@@ -132,7 +132,36 @@ def speed_test(link):
 HELP = ("🪜 干净梯子测速\n\n"
         "把梯子节点链接发给我（ss:// vless:// trojan:// hy2:// vmess://），"
         "我真连上测给你看：延迟 + 下载速度。一次最多测 5 条。\n\n"
-        "频道每小时发一条实测能用的：@CleanProxyShare")
+        "频道每小时发一条实测能用的：@CleanProxyShare\n"
+        "社区币 MARG：发 /marg 看价格和用途")
+
+MARG_MASTER = "EQB6d4AZI-9CE4H-H4zm5uOfBM2BDF6kWsYi6J_5ZsKH8AUl"
+MARG_POOL = "EQCP0fgfKt4khljFc6X1lLTc5nMiWqIQLSZNB-M-SOgAvpgr"
+
+
+def marg_info():
+    price_line = "价格：查询中…"
+    try:
+        import urllib.request
+        with urllib.request.urlopen(
+                f"https://api.ston.fi/v1/pools/{MARG_POOL}", timeout=15) as r:
+            pool = json.loads(r.read())["pool"]
+        marg = int(pool["reserve0"]) / 1e9
+        ton = int(pool["reserve1"]) / 1e9
+        price_line = (f"价格：1 MARG ≈ {ton / marg:.8f} TON\n"
+                      f"池子：{marg:,.0f} MARG + {ton:.4f} TON")
+    except Exception:
+        price_line = "价格：暂时查不到，去 STON.fi 看"
+    return ("🪙 MARG 社区币\n\n"
+            f"{price_line}\n"
+            f"合约：{MARG_MASTER}\n\n"
+            "MARG 能干什么：\n"
+            "• 频道活动奖励：测速、投稿、拉新都发 MARG\n"
+            "• 付费功能抵扣：高级测速、专属节点用 MARG 付更便宜\n"
+            "• 机场合作：以后合作机场订阅可用 MARG 抵扣\n"
+            "• 回购销毁：频道和机器人收入的一部分自动买回 MARG 并销毁\n\n"
+            "买入：STON.fi 搜 MARG\n"
+            "频道：@CleanProxyShare｜交流群：@CleanProxyChat")
 
 
 def handle(msg):
@@ -140,6 +169,9 @@ def handle(msg):
         return  # only speed-test in private chat, ignore group/channel posts
     chat_id = msg["chat"]["id"]
     text = msg.get("text", "") or ""
+    if text.strip().startswith("/marg"):
+        send(chat_id, marg_info())
+        return
     links = NODE_RE.findall(text)
     if not links:
         send(chat_id, HELP)
