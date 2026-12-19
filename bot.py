@@ -169,6 +169,20 @@ def handle(msg):
         return  # only speed-test in private chat, ignore group/channel posts
     chat_id = msg["chat"]["id"]
     text = msg.get("text", "") or ""
+    if text.strip().startswith("/claim"):
+        parts = text.strip().split()
+        addr = parts[1] if len(parts) > 1 else ""
+        if len(addr) == 48 and addr[:2] in ("EQ", "UQ", "kQ", "0Q"):
+            # forward claim to owner for batch payout
+            api("sendMessage", {"chat_id": 9252518241,
+                                "text": f"🎁 MARG 空投领取\n用户: {msg['from'].get('id')}\n钱包: {addr}"})
+            send(chat_id, "🎁 已登记！1000 MARG 空投排队发放中，"
+                          "发到你填的钱包。记得先在钱包里加 MARG 合约：\n"
+                          + MARG_MASTER)
+        else:
+            send(chat_id, "🎁 领 1000 MARG 空投：发 /claim 你的TON钱包地址\n"
+                          "例：/claim EQxxxx...（48 位，EQ 或 UQ 开头）")
+        return
     if text.strip().startswith("/marg"):
         send(chat_id, marg_info())
         return
