@@ -205,8 +205,36 @@ def handle(msg):
     send(chat_id, "\n".join(lines))
 
 
+def poster_watchdog():
+    """GitHub schedule triggers are unreliable (never fired for the poster
+    repo), so while this bot is alive, dispatch the poster workflow every
+    15 minutes. The poster itself skips if a post went out <12 min ago."""
+    import threading
+    pat = os.environ.get("GH_PAT", "")
+    if not pat:
+        print("watchdog off: no GH_PAT", flush=True)
+        return
+    def loop():
+        while True:
+            try:
+                req = urllib.request.Request(
+                    "https://api.github.com/repos/xew64yb9f7dev2026/clean-proxy-poster"
+                    "/actions/workflows/hourly.yml/dispatches",
+                    data=json.dumps({"ref": "main"}).encode(), method="POST",
+                    headers={"Authorization": f"Bearer {pat}",
+                             "Accept": "application/vnd.github+json",
+                             "Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    print("watchdog dispatch", r.status, flush=True)
+            except Exception as e:
+                print("watchdog fail", type(e).__name__, flush=True)
+            time.sleep(15 * 60)
+    threading.Thread(target=loop, daemon=True).start()
+
+
 def main():
     print("bot starting", flush=True)
+    poster_watchdog()
     offset = 0
     # run at most ~5h50m per invocation (GitHub Actions job limit)
     end = time.time() + 5 * 3600 + 50 * 60
